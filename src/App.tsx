@@ -36,7 +36,7 @@ export function App() {
 
   useEffect(() => setMenuOpen(false), [route]);
 
-  // "q" opens quick add, like in Todoist.
+  // "q" opens quick add.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const typing = (event.target as HTMLElement).closest('input, textarea, select, [contenteditable]');

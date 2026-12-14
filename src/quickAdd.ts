@@ -1,4 +1,4 @@
-// Todoist-style quick add: "Купить молоко завтра p1 #Дом @магазин".
+// Quick add: "Купить молоко завтра p1 #Дом @магазин".
 import { addDays, type Priority, type Project } from './model';
 
 export interface QuickAdd {
