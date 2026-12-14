@@ -44,7 +44,6 @@ body {
   padding: calc(var(--cell) * 3) var(--cell) calc(var(--cell) * 2) calc(var(--cell) * 3);
 }
 
-/* The margin line is the one bold element of the page. */
 .sheet::before {
   content: "";
   position: absolute;
