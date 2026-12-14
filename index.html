@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Список задач</title>
+  <meta name="description" content="Простой список задач: добавить, отметить, удалить. Задачи хранятся в браузере.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="src/app.js"></script>
+</head>
+<body>
+  <main class="sheet">
+    <h1>Список задач</h1>
+
+    <form class="new-task" autocomplete="off">
+      <label class="visually-hidden" for="new-title">Новая задача</label>
+      <input id="new-title" name="task" placeholder="Что нужно сделать?" maxlength="200" autofocus>
+      <button type="submit">Добавить</button>
+    </form>
+
+    <ul class="tasks" aria-label="Задачи"></ul>
+    <p class="empty" hidden></p>
+
+    <footer class="summary" hidden>
+      <span class="count" aria-live="polite"></span>
+      <nav class="filters" aria-label="Показать">
+        <a href="#/">Все</a>
+        <a href="#/active">Активные</a>
+        <a href="#/completed">Выполненные</a>
+      </nav>
+      <button type="button" class="clear">Удалить выполненные</button>
+    </footer>
+
+    <p class="hint">Двойной клик по задаче — изменить текст. Задачи сохраняются в этом браузере.</p>
+    <p class="error" role="alert" hidden>Не удалось сохранить задачи: браузер запретил запись в хранилище. Изменения пропадут после перезагрузки.</p>
+  </main>
+</body>
+</html>
