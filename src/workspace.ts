@@ -83,7 +83,10 @@ export function parseCsv(text: string): string[][] {
 
 export function cellText(value: unknown): string {
   if (value === null || value === undefined) return '';
-  if (value instanceof Date) return value.toISOString().slice(0, 10);
+  if (value instanceof Date) {
+    const iso = value.toISOString();
+    return iso.slice(11, 16) === '00:00' ? iso.slice(0, 10) : `${iso.slice(0, 10)} ${iso.slice(11, 16)}`;
+  }
   if (typeof value === 'boolean') return value ? 'да' : 'нет';
   return String(value).trim();
 }
@@ -156,6 +159,12 @@ function parseDate(value: string): string | null {
   return !Number.isNaN(check.getTime()) && check.getUTCDate() === Number(d) ? date : null;
 }
 
+function parseTime(value: string): string | null {
+  const m = /[\sT](\d{1,2}):(\d{2})/.exec(value);
+  if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) return null;
+  return `${m[1].padStart(2, '0')}:${m[2]}`;
+}
+
 const DONE_WORDS = /^(готово|выполнено|сделано|закрыто|done|completed?|closed)$/i;
 const YES = /^(да|yes|true|1|x|\+|✓|✔)$/i;
 
@@ -200,6 +209,7 @@ export function importTasks(data: Data, rows: string[][], mapping: Mapping, proj
       sectionId,
       description: cell(row, 'description'),
       due: parseDate(cell(row, 'due')),
+      time: parseTime(cell(row, 'due')),
       priority: parsePriority(cell(row, 'priority')),
       labels: cell(row, 'labels').split(/[,;]/).map((l) => l.trim()).filter(Boolean),
     }, id);
@@ -242,7 +252,7 @@ export function tasksToCsv(data: Data): string {
       t.description,
       data.projects.find((p) => p.id === t.projectId)?.name ?? '',
       section.title,
-      t.due ?? '',
+      t.due ? `${t.due}${t.time ? ` ${t.time}` : ''}` : '',
       `p${t.priority}`,
       t.labels.join(', '),
       t.completed ? 'да' : 'нет',

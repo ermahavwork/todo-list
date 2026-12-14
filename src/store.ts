@@ -8,16 +8,19 @@ import { createNote, createTable, isData, updateNote } from './workspace';
 
 export type Theme = 'light' | 'dark' | 'system';
 export type ViewMode = 'list' | 'board';
+export type CalendarMode = 'month' | 'week' | 'list';
 
 interface State extends Data {
   theme: Theme;
   viewMode: Record<string, ViewMode>;
   showCompleted: boolean;
+  calendarMode: CalendarMode;
   lastRemoved: RemovedTask | null;
   act: (change: (data: Data) => Data) => void;
   setTheme: (theme: Theme) => void;
   setViewMode: (projectId: string, mode: ViewMode) => void;
   setShowCompleted: (show: boolean) => void;
+  setCalendarMode: (mode: CalendarMode) => void;
   setLastRemoved: (removed: RemovedTask | null) => void;
 }
 
@@ -75,11 +78,13 @@ export const useStore = create<State>()(
       theme: 'system',
       viewMode: {},
       showCompleted: false,
+      calendarMode: 'month',
       lastRemoved: null,
       act: (change) => set((state) => change(state)),
       setTheme: (theme) => set({ theme }),
       setViewMode: (projectId, mode) => set((state) => ({ viewMode: { ...state.viewMode, [projectId]: mode } })),
       setShowCompleted: (showCompleted) => set({ showCompleted }),
+      setCalendarMode: (calendarMode) => set({ calendarMode }),
       setLastRemoved: (lastRemoved) => set({ lastRemoved }),
     }),
     {
@@ -98,8 +103,8 @@ export const useStore = create<State>()(
           }
         },
       })),
-      partialize: ({ projects, sections, tasks, notes, tables, theme, viewMode, showCompleted }) =>
-        ({ projects, sections, tasks, notes, tables, theme, viewMode, showCompleted }),
+      partialize: ({ projects, sections, tasks, notes, tables, theme, viewMode, showCompleted, calendarMode }) =>
+        ({ projects, sections, tasks, notes, tables, theme, viewMode, showCompleted, calendarMode }),
       // All pages on one github.io domain share localStorage: ignore data that is not ours.
       merge: (saved, current) => {
         return isData(saved) ? { ...current, ...(saved as Partial<State>) } : current;

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Calendar, Flag, Hash, ListChecks, Tag, Trash2, X } from 'lucide-react';
-import { addDays, moveTaskToProject, moveTaskToSection, todayISO, updateTask, type Priority, type Task } from '../model';
+import { moveTaskToProject, moveTaskToSection, updateTask, type Priority, type Task } from '../model';
 import { newId, removeTask, useStore } from '../store';
 import { PRIORITY_NAMES, TaskCheck } from './TaskBits';
+import { DatePicker } from './DatePicker';
 
 export function TaskEditor({ taskId, onClose }: { taskId: string; onClose: () => void }) {
   const task = useStore((s) => s.tasks[taskId]);
@@ -23,7 +24,6 @@ export function TaskEditor({ taskId, onClose }: { taskId: string; onClose: () =>
 
   const patch = (change: Partial<Task>) => act((d) => updateTask(d, taskId, change));
   const section = sections.find((s) => s.taskIds.includes(taskId));
-  const today = todayISO();
 
   function addLabel(event: React.FormEvent) {
     event.preventDefault();
@@ -88,10 +88,7 @@ export function TaskEditor({ taskId, onClose }: { taskId: string; onClose: () =>
           <div className="field">
             <span><Calendar size={15} />Срок</span>
             <div className="field-row">
-              <input type="date" value={task.due ?? ''} aria-label="Срок" onChange={(e) => patch({ due: e.target.value || null })} />
-              <button className="chip-button" onClick={() => patch({ due: today })}>Сегодня</button>
-              <button className="chip-button" onClick={() => patch({ due: addDays(today, 1) })}>Завтра</button>
-              {task.due && <button className="chip-button" onClick={() => patch({ due: null })}>Без срока</button>}
+              <DatePicker due={task.due} time={task.time ?? null} onChange={(due, time) => patch({ due, time })} />
             </div>
           </div>
           <div className="field">

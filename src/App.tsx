@@ -11,6 +11,7 @@ import { AddTaskDialog, UndoToast } from './components/Dialogs';
 import { NotesView } from './components/NotesView';
 import { TablesView, TableView } from './components/TablesView';
 import { DataView } from './components/DataView';
+import { CalendarView } from './components/CalendarView';
 
 function useTheme() {
   const theme = useStore((s) => s.theme);
@@ -31,7 +32,8 @@ export function App() {
   const projects = useStore((s) => s.projects);
   const [menuOpen, setMenuOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
+  // Open quick add dialog, with a date and time when it comes from the calendar.
+  const [adding, setAdding] = useState<{ due: string | null; time: string | null } | null>(null);
   const saveFailed = useSaveFailed();
 
   useEffect(() => setMenuOpen(false), [route]);
@@ -42,7 +44,7 @@ export function App() {
       const typing = (event.target as HTMLElement).closest('input, textarea, select, [contenteditable]');
       if (event.key === 'q' && !typing && !event.ctrlKey && !event.metaKey && !event.altKey) {
         event.preventDefault();
-        setAdding(true);
+        setAdding({ due: null, time: null });
       }
     };
     window.addEventListener('keydown', onKey);
@@ -54,7 +56,7 @@ export function App() {
 
   return (
     <div className="app">
-      <Sidebar open={menuOpen} route={route} onAdd={() => setAdding(true)} onClose={() => setMenuOpen(false)} />
+      <Sidebar open={menuOpen} route={route} onAdd={() => setAdding({ due: null, time: null })} onClose={() => setMenuOpen(false)} />
       <main className="main">
         {saveFailed && (
           <p className="save-error" role="alert">
@@ -64,7 +66,7 @@ export function App() {
         )}
         <div className="mobile-bar">
           <button className="icon-button" aria-label="Меню" onClick={() => setMenuOpen(true)}><Menu size={20} /></button>
-          <button className="icon-button" aria-label="Добавить задачу" onClick={() => setAdding(true)}><Plus size={20} /></button>
+          <button className="icon-button" aria-label="Добавить задачу" onClick={() => setAdding({ due: null, time: null })}><Plus size={20} /></button>
         </div>
         {(() => {
           switch (route.kind) {
@@ -72,6 +74,7 @@ export function App() {
             case 'tables': return <TablesView />;
             case 'table': return <TableView key={route.id} tableId={route.id} />;
             case 'data': return <DataView />;
+            case 'upcoming': return <CalendarView onOpen={setEditingId} onAdd={(due, time) => setAdding({ due, time })} />;
             case 'project':
               return project
                 ? <ProjectView key={project.id} project={project} onOpen={setEditingId} />
@@ -84,8 +87,9 @@ export function App() {
       {adding && (
         <AddTaskDialog
           projectId={defaultProjectId}
-          due={route.kind === 'today' ? todayISO() : null}
-          onClose={() => setAdding(false)}
+          due={adding.due ?? (route.kind === 'today' ? todayISO() : null)}
+          time={adding.time}
+          onClose={() => setAdding(null)}
         />
       )}
       <UndoToast />

@@ -138,3 +138,10 @@ test('tasksToCsv neutralises spreadsheet formulas', () => {
   const { data } = importTasks(start, [['=HYPERLINK("http://x")']], { title: 0 }, start.projects[0].id, id);
   expect(tasksToCsv(data)).toContain(`"'=HYPERLINK(""http://x"")"`);
 });
+
+test('import keeps the time from "14.12.2026 18:00" and export writes it back', () => {
+  const start = emptyData(id);
+  const { data } = importTasks(start, [['Созвон', '14.12.2026 18:00']], { title: 0, due: 1 }, start.projects[0].id, id);
+  expect(Object.values(data.tasks)[0]).toMatchObject({ due: '2026-12-14', time: '18:00' });
+  expect(parseCsv(tasksToCsv(data))[1][4]).toBe('2026-12-14 18:00');
+});

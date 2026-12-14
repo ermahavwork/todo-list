@@ -23,10 +23,10 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
   );
 }
 
-export function AddTaskDialog({ projectId, due, onClose }: { projectId: string; due: string | null; onClose: () => void }) {
+export function AddTaskDialog({ projectId, due, time, onClose }: { projectId: string; due: string | null; time: string | null; onClose: () => void }) {
   return (
     <Modal title="Новая задача" onClose={onClose}>
-      <AddTaskForm projectId={projectId} due={due} chooseProject onDone={onClose} />
+      <AddTaskForm projectId={projectId} due={due} time={time} chooseProject onDone={onClose} />
     </Modal>
   );
 }

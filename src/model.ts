@@ -15,6 +15,7 @@ export interface Task {
   projectId: string;
   priority: Priority;
   due: string | null; // YYYY-MM-DD
+  time?: string | null; // HH:MM, only together with a date
   labels: string[];
   subtasks: Subtask[];
   completed: boolean;
@@ -67,6 +68,7 @@ export interface NewTask {
   description?: string;
   priority?: Priority;
   due?: string | null;
+  time?: string | null;
   labels?: string[];
 }
 
@@ -181,6 +183,7 @@ export function addTask(data: Data, input: NewTask, id: IdFn): Data {
     projectId: input.projectId,
     priority: input.priority ?? 4,
     due: input.due ?? null,
+    time: input.due ? input.time ?? null : null,
     labels: input.labels ?? [],
     subtasks: [],
     completed: false,
@@ -271,7 +274,12 @@ const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export type DueTone = 'overdue' | 'today' | 'soon' | 'later';
 
-export function formatDue(due: string, today: string): { text: string; tone: DueTone } {
+export function formatDue(due: string, today: string, time?: string | null): { text: string; tone: DueTone } {
+  const { text, tone } = formatDay(due, today);
+  return { text: time ? `${text} ${time}` : text, tone };
+}
+
+function formatDay(due: string, today: string): { text: string; tone: DueTone } {
   const diff = dayDiff(due, today);
   if (diff === 0) return { text: 'Сегодня', tone: 'today' };
   if (diff === 1) return { text: 'Завтра', tone: 'soon' };
@@ -295,6 +303,7 @@ export function dayTitle(iso: string, today: string): string {
 // --- views ---
 
 const byPriority = (a: Task, b: Task) => a.priority - b.priority || (a.due ?? '').localeCompare(b.due ?? '');
+const byTime = (a: Task, b: Task) => (a.time ?? '').localeCompare(b.time ?? '') || a.priority - b.priority;
 const openTasks = (data: Data) => Object.values(data.tasks).filter((t) => !t.completed);
 
 export function todayTasks(data: Data, today: string): Task[] {
@@ -305,8 +314,33 @@ export function upcomingTasks(data: Data, today: string, days: number): { date: 
   const open = openTasks(data);
   return Array.from({ length: days }, (_, i) => {
     const date = addDays(today, i);
-    return { date, tasks: open.filter((t) => t.due === date).sort(byPriority) };
+    return { date, tasks: open.filter((t) => t.due === date).sort(byTime) };
   });
+}
+
+// Calendar: every task of a day, open ones first, then by time.
+export function tasksOnDate(data: Data, date: string): Task[] {
+  return Object.values(data.tasks)
+    .filter((t) => t.due === date)
+    .sort((a, b) => Number(a.completed) - Number(b.completed) || byTime(a, b));
+}
+
+export function scheduleTask(data: Data, taskId: string, due: string, time: string | null): Data {
+  return updateTask(data, taskId, { due, time });
+}
+
+const weekday = (iso: string) => (utc(iso).getUTCDay() + 6) % 7; // Monday = 0
+
+export function weekDays(date: string): string[] {
+  const monday = addDays(date, -weekday(date));
+  return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+}
+
+// Six full weeks covering the month of the given date, starting on Monday.
+export function monthGrid(date: string): string[] {
+  const first = `${date.slice(0, 7)}-01`;
+  const start = addDays(first, -weekday(first));
+  return Array.from({ length: 42 }, (_, i) => addDays(start, i));
 }
 
 export function searchTasks(data: Data, query: string): Task[] {

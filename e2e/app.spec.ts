@@ -164,7 +164,8 @@ test('imports an Excel file with dates, priorities and statuses', async ({ page 
   await expect(column(page, 'На согласовании')).toContainText('Согласовать бюджет');
   await expect(column(page, 'Готово').getByRole('checkbox', { name: 'Отправить счёт' })).toHaveAttribute('aria-checked', 'true');
   await column(page, 'На согласовании').getByText('Согласовать бюджет').click();
-  await expect(page.getByRole('dialog', { name: 'Задача' }).getByLabel('Срок')).toHaveValue('2026-12-22');
+  // 22.12.2026 is a Tuesday: shown as a weekday name within a week from now, otherwise as a date
+  await expect(page.getByRole('dialog', { name: 'Задача' }).getByRole('button', { name: /^Срок: (22 дек\.|Вторник)/ })).toBeVisible();
 });
 
 test('shows task text as text, not HTML', async ({ page }) => {
@@ -203,4 +204,54 @@ test('quick add survives words like "constructor"', async ({ page }) => {
   await quickAdd(page, 'Собрать constructor');
   await openProject(page, /Входящие/);
   await expect(page.getByText('Собрать constructor')).toBeVisible();
+});
+
+test('picks a date and time from the calendar popup in the task panel', async ({ page }) => {
+  await openProject(page, /Ремонт квартиры/);
+  await page.getByText('Выбрать обои в спальню').click();
+  const panel = page.getByRole('dialog', { name: 'Задача' });
+  await panel.getByRole('button', { name: 'Выбрать срок' }).click();
+  const picker = page.getByRole('dialog', { name: 'Выбор срока' });
+  await picker.getByRole('button', { name: 'Следующий месяц' }).click();
+  await picker.locator('.mini-day:not(.other)', { hasText: /^10$/ }).click();
+  await picker.getByRole('button', { name: '15:00' }).click();
+  await picker.getByRole('button', { name: 'Готово' }).click();
+  await expect(panel.getByRole('button', { name: /Срок: 10 .* 15:00/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.task-row', { hasText: 'Выбрать обои' })).toContainText('15:00');
+});
+
+test('calendar: quick add with time shows in the week planner; drag moves a task to another day', async ({ page }) => {
+  await quickAdd(page, 'Созвон с прорабом завтра в 15:00');
+  await sidebar(page).getByRole('link', { name: /Календарь/ }).click();
+  await page.getByRole('radio', { name: 'Неделя' }).click();
+  const tomorrow = new Date(Date.now() + 86_400_000);
+  const today = new Date();
+  // the planner shows the current week; tomorrow may fall into the next one
+  if (today.getDay() === 0) await page.getByRole('button', { name: 'Вперёд' }).click();
+  await expect(page.locator('.slot', { hasText: 'Созвон с прорабом' })).toHaveAttribute('aria-label', /15:00/);
+
+  await page.getByRole('radio', { name: 'Месяц' }).click();
+  if (tomorrow.getMonth() !== today.getMonth()) await page.getByRole('button', { name: 'Вперёд' }).click();
+  const chip = page.locator('.chip-task', { hasText: 'Созвон с прорабом' });
+  const cells = page.locator('.day-cell:not(.other)');
+  const target = cells.nth(tomorrow.getDate() === 1 ? 2 : 0);
+  const from = (await chip.boundingBox())!;
+  const to = (await target.boundingBox())!;
+  await page.mouse.move(from.x + 10, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 30, from.y + from.height / 2, { steps: 5 });
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 20 });
+  await page.mouse.up();
+  await expect(target.locator('.chip-task', { hasText: 'Созвон' })).toHaveCount(1); // after the drop animation
+  await expect(target.locator('.chip-task', { hasText: 'Созвон' })).toContainText('15:00');
+});
+
+test('calendar: clicking a day opens quick add for that date', async ({ page }) => {
+  await sidebar(page).getByRole('link', { name: /Календарь/ }).click();
+  await page.locator('.day-cell:not(.other)').nth(19).click();
+  await page.getByLabel('Название задачи').fill('Оплатить интернет');
+  await page.getByLabel('Название задачи').press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.day-cell:not(.other)').nth(19)).toContainText('Оплатить интернет');
 });

@@ -10,13 +10,13 @@ const projects = [
 
 test('plain text stays as the title', () => {
   expect(parseQuickAdd('Купить молоко', projects, TODAY)).toEqual({
-    title: 'Купить молоко', due: null, priority: null, projectId: null, labels: [],
+    title: 'Купить молоко', due: null, time: null, priority: null, projectId: null, labels: [],
   });
 });
 
 test('picks date words, priority, project and labels out of the text', () => {
   expect(parseQuickAdd('Купить молоко завтра p1 #дом @магазин', projects, TODAY)).toEqual({
-    title: 'Купить молоко', due: '2026-12-15', priority: 1, projectId: 'home', labels: ['магазин'],
+    title: 'Купить молоко', due: '2026-12-15', time: null, priority: 1, projectId: 'home', labels: ['магазин'],
   });
 });
 
@@ -42,4 +42,10 @@ test('a title made only of tokens keeps the text as is', () => {
 test('words that look like object properties are plain text', () => {
   expect(parseQuickAdd('Собрать constructor', projects, TODAY)).toMatchObject({ title: 'Собрать constructor', due: null });
   expect(parseQuickAdd('a __proto__ toString', projects, TODAY).due).toBeNull();
+});
+
+test('understands time: "в 15:00", "9:30", and keeps it with the date', () => {
+  expect(parseQuickAdd('Созвон завтра в 15:00', projects, TODAY)).toMatchObject({ title: 'Созвон', due: '2026-12-15', time: '15:00' });
+  expect(parseQuickAdd('Зарядка 9:30', projects, TODAY)).toMatchObject({ title: 'Зарядка', due: '2026-12-14', time: '09:30' });
+  expect(parseQuickAdd('Счёт 25:00', projects, TODAY)).toMatchObject({ title: 'Счёт 25:00', time: null });
 });

@@ -75,7 +75,7 @@ export function Sidebar({ open, route, onAdd, onClose }: { open: boolean; route:
 
         <nav className="nav">
           <NavLink to={href({ kind: 'today' })} active={is('today')} icon={<CalendarDays size={18} />} count={todayList.length} tone={overdue ? 'danger' : ''}>Сегодня</NavLink>
-          <NavLink to={href({ kind: 'upcoming' })} active={is('upcoming')} icon={<CalendarRange size={18} />}>Предстоящие</NavLink>
+          <NavLink to={href({ kind: 'upcoming' })} active={is('upcoming')} icon={<CalendarRange size={18} />}>Календарь</NavLink>
           <NavLink to={href({ kind: 'project', id: inbox.id })} active={is('project', inbox.id)} icon={<Inbox size={18} />} count={openCount(inbox.id)}>Входящие</NavLink>
         </nav>
 

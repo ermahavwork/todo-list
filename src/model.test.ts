@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   addDays, addSection, addTask, applyBoard, createProject, deleteProject, deleteSection,
   deleteTask, emptyData, formatDue, migrateLegacy, moveTaskToProject, restoreTask, searchTasks,
-  todayTasks, toggleTask, upcomingTasks, updateTask, type Data,
+  monthGrid, scheduleTask, tasksOnDate, todayTasks, toggleTask, upcomingTasks, updateTask, weekDays, type Data,
 } from './model';
 
 const TODAY = '2026-12-14';
@@ -164,5 +164,44 @@ describe('deleting columns keeps completion state', () => {
     const data = deleteSection(start, doing.id);
     expect(deleteSection(data, todo.id)).toBe(data);
     expect(Object.values(data.tasks).every((t) => !t.completed)).toBe(true);
+  });
+});
+
+describe('calendar', () => {
+  test('tasks keep an optional time, and formatDue shows it', () => {
+    const { data: start, inbox } = setup();
+    const data = addTask(start, { title: 'Созвон', projectId: inbox.id, due: TODAY, time: '15:30' }, id);
+    const task = Object.values(data.tasks).find((t) => t.title === 'Созвон')!;
+    expect(task.time).toBe('15:30');
+    expect(formatDue(TODAY, TODAY, '15:30').text).toBe('Сегодня 15:30');
+  });
+
+  test('tasks of a day are ordered by time, then by priority; tasks without time go first', () => {
+    let { data, inbox } = setup(); // "Вторая" is due today, P1, no time
+    data = addTask(data, { title: 'Вечер', projectId: inbox.id, due: TODAY, time: '19:00' }, id);
+    data = addTask(data, { title: 'Утро', projectId: inbox.id, due: TODAY, time: '09:00', priority: 4 }, id);
+    expect(tasksOnDate(data, TODAY).map((t) => t.title)).toEqual(['Вторая', 'Утро', 'Вечер']);
+  });
+
+  test('monthGrid gives six full weeks starting on Monday', () => {
+    const grid = monthGrid('2026-12-14');
+    expect(grid).toHaveLength(42);
+    expect(grid[0]).toBe('2026-11-30'); // Monday before 1 December
+    expect(grid[41]).toBe('2027-01-10');
+  });
+
+  test('weekDays gives Monday to Sunday around a date', () => {
+    expect(weekDays('2026-12-17')).toEqual([
+      '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20',
+    ]);
+  });
+
+  test('scheduleTask moves a task to another day and time, or clears the time', () => {
+    const { data: start, inbox } = setup();
+    const taskId = sectionsOf(start, inbox.id)[0].taskIds[0];
+    let data = scheduleTask(start, taskId, '2026-12-20', '10:00');
+    expect(data.tasks[taskId]).toMatchObject({ due: '2026-12-20', time: '10:00' });
+    data = scheduleTask(data, taskId, '2026-12-21', null);
+    expect(data.tasks[taskId]).toMatchObject({ due: '2026-12-21', time: null });
   });
 });

@@ -25,7 +25,7 @@ export function TaskCheck({ task }: { task: Task }) {
 
 export function TaskMeta({ task, showProject }: { task: Task; showProject?: boolean }) {
   const project = useStore((s) => s.projects.find((p) => p.id === task.projectId));
-  const due = task.due ? formatDue(task.due, todayISO()) : null;
+  const due = task.due ? formatDue(task.due, todayISO(), task.time) : null;
   const doneSubtasks = task.subtasks.filter((s) => s.done).length;
   const hasMeta = due || task.subtasks.length || task.labels.length || task.description || showProject;
   if (!hasMeta) return null;

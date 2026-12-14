@@ -4,6 +4,7 @@ import { addDays, type Priority, type Project } from './model';
 export interface QuickAdd {
   title: string;
   due: string | null;
+  time: string | null;
   priority: Priority | null;
   projectId: string | null;
   labels: string[];
@@ -43,10 +44,16 @@ function numericDate(word: string, today: string): string | null {
   return valid(year) ? iso(year) : null;
 }
 
+function clockTime(word: string): string | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(word);
+  if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) return null;
+  return `${m[1].padStart(2, '0')}:${m[2]}`;
+}
+
 const squash = (s: string) => s.toLowerCase().replace(/\s+/g, '');
 
 export function parseQuickAdd(text: string, projects: Project[], today: string): QuickAdd {
-  const result: QuickAdd = { title: text.trim(), due: null, priority: null, projectId: null, labels: [] };
+  const result: QuickAdd = { title: text.trim(), due: null, time: null, priority: null, projectId: null, labels: [] };
   const kept: string[] = [];
   const words = text.trim().split(/\s+/);
 
@@ -57,17 +64,22 @@ export function parseQuickAdd(text: string, projects: Project[], today: string):
     const project = word.startsWith('#') ? projects.find((p) => squash(p.name) === squash(word.slice(1))) : undefined;
     // "в пятницу": the preposition goes away together with the weekday.
     const weekday = lower === 'в' && words[i + 1] ? weekdayDate(words[i + 1].toLowerCase(), today) : null;
+    const timeAfterV = lower === 'в' && words[i + 1] ? clockTime(words[i + 1]) : null;
 
     if (priority) result.priority = Number(priority[1]) as Priority;
     else if (project) result.projectId = project.id;
     else if (word.startsWith('@') && word.length > 1) result.labels.push(word.slice(1));
     else if (Object.hasOwn(RELATIVE, lower)) result.due = addDays(today, RELATIVE[lower]);
     else if (weekday) { result.due = weekday; i++; }
+    else if (timeAfterV) { result.time = timeAfterV; i++; }
+    else if (clockTime(word)) result.time = clockTime(word);
     else if (weekdayDate(lower, today)) result.due = weekdayDate(lower, today);
     else if (numericDate(word, today)) result.due = numericDate(word, today);
     else kept.push(word);
   }
 
-  if (kept.length === 0) return { title: text.trim(), due: null, priority: null, projectId: null, labels: [] };
+  if (kept.length === 0) return { title: text.trim(), due: null, time: null, priority: null, projectId: null, labels: [] };
+  // A time without a date means today.
+  if (result.time && !result.due) result.due = today;
   return { ...result, title: kept.join(' ') };
 }

@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
-import { dayTitle, labelTasks, searchTasks, todayISO, todayTasks, upcomingTasks, type Task } from '../model';
+import { dayTitle, labelTasks, searchTasks, todayISO, todayTasks, type Task } from '../model';
 import type { Route } from '../route';
 import { useStore } from '../store';
 import { AddTaskForm } from './AddTaskForm';
 import { TaskRow } from './TaskBits';
 
-type SmartRoute = Extract<Route, { kind: 'today' | 'upcoming' | 'label' | 'search' }>;
+type SmartRoute = Extract<Route, { kind: 'today' | 'label' | 'search' }>;
 
-function Group({ title, tasks, onOpen, due, tone }: { title: string; tasks: Task[]; onOpen: (id: string) => void; due?: string; tone?: string }) {
+export function Group({ title, tasks, onOpen, due, tone }: { title: string; tasks: Task[]; onOpen: (id: string) => void; due?: string; tone?: string }) {
   const inbox = useStore((s) => s.projects[0].id);
   const [adding, setAdding] = useState(false);
   return (
@@ -35,17 +35,6 @@ export function SmartView({ route, onOpen }: { route: SmartRoute; onOpen: (id: s
         {list.length === 0 && <p className="empty-state">На сегодня задач нет. Добавьте задачу со сроком «сегодня» или отдохните.</p>}
         {overdue.length > 0 && <Group title="Просрочено" tasks={overdue} onOpen={onOpen} tone="danger" />}
         <Group title="На сегодня" tasks={list.filter((t) => t.due === today)} onOpen={onOpen} due={today} />
-      </div>
-    );
-  }
-
-  if (route.kind === 'upcoming') {
-    return (
-      <div className="view">
-        <header className="view-head"><h1>Предстоящие <small>две недели</small></h1></header>
-        {upcomingTasks(state, today, 14).map((day) => (
-          <Group key={day.date} title={dayTitle(day.date, today)} tasks={day.tasks} onOpen={onOpen} due={day.date} />
-        ))}
       </div>
     );
   }
