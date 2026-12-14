@@ -28,12 +28,12 @@ test('creates a task with quick add: date, priority, project and label come from
 
 test('ignores an empty task title', async ({ page }) => {
   await openProject(page, /Входящие/);
-  const before = await page.locator('.task-row').count();
+  await expect(page.locator('.task-row')).toHaveCount(2); // two example tasks in a fresh browser
   await page.locator('.add-inline').first().click();
   await page.getByLabel('Название задачи').fill('   ');
   await expect(page.locator('.add-form').getByRole('button', { name: 'Добавить задачу' })).toBeDisabled();
   await page.getByLabel('Название задачи').press('Enter');
-  await expect(page.locator('.task-row')).toHaveCount(before);
+  await expect(page.locator('.task-row')).toHaveCount(2);
 });
 
 test('marks a task as done and back; done tasks move to the "Готово" column', async ({ page }) => {
